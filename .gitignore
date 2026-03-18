@@ -1,0 +1,54 @@
+## --- CORE DOTNET BUILD ARTIFACTS ---
+bin/
+obj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]og/
+[Ll]ogs/
+*.log
+
+## --- VISUAL STUDIO / VS CODE ---
+.vscode/
+.vs/
+*.user
+*.userprefs
+*.suo
+*.cache
+*.db
+*.opendb
+
+## --- DOTNET PROJECT FILES TEMP ---
+*.pidb
+*.svclog
+*.pdb
+
+## --- TEST RESULTS ---
+TestResult*/
+TestResults/
+*.trx
+*.coverage
+*.coveragejson
+
+## --- PACKAGES ---
+packages/
+*.nupkg
+.nuget/
+
+## --- AZURE / CLOUD / SECRETS ---
+local.settings.json
+appsettings.Development.json
+*.secret.json
+*.keyvault
+*.azureconfig
+*.env
+
+## --- RIDER / JETBRAINS ---
+.idea/
+*.DotSettings.user
+
+## --- OS / EDITOR NOISE ---
+Thumbs.db
+.DS_Store
+*.tmp
+*~
+``
