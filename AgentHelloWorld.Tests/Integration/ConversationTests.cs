@@ -1,26 +1,34 @@
 using AgentHelloWorld.Agents;
+using AgentHelloWorld.Services;
+using Moq;
 using Xunit;
 
-namespace AgentHelloWorld.Tests.Integration;
-
-public class ConversationTests
+namespace AgentHelloWorld.Tests.Integration
 {
-    [Fact]
-    public void Agents_Accumulate_Memory_During_Conversation()
+    public class ConversationTests
     {
-        // var a = new AgentA();
-        // var b = new AgentB();
+        [Fact]
+        public async Task Agents_Accumulate_Memory_In_Conversation()
+        {
+            var memA = new InMemoryMemoryService();
+            var memB = new InMemoryMemoryService();
+            var memO = new InMemoryMemoryService();
 
-        // string msgA = a.Respond(null);
-        // string msgB;
+            var llm = new Mock<IAzureOpenAIService>();
+            llm.Setup(l => l.GenerateChatReplyAsync(It.IsAny<string>(), It.IsAny<string>()))
+                .ReturnsAsync("A"); // force routing to AgentA
 
-        // for (int i = 0; i < 3; i++)
-        // {
-        //     msgB = b.Respond(msgA);
-        //     msgA = a.Respond(msgB);
-        // }
+            var agentA = new AgentA(memA, llm.Object);
+            var agentB = new AgentB(memB, llm.Object);
 
-        // Assert.True(a.GetMemory().Count > 1);
-        // Assert.True(b.GetMemory().Count > 1);
+            var orchestrator = new OrchestratorAgent(agentA, agentB, memO, llm.Object);
+
+            await orchestrator.RouteMessageAsync("start convo");
+            await orchestrator.RouteMessageAsync("second message");
+            await orchestrator.RouteMessageAsync("third message");
+
+            Assert.True((await memA.GetAllAsync()).Count > 0);
+            Assert.True((await memO.GetAllAsync()).Count == 3);
+        }
     }
 }
