@@ -1,0 +1,107 @@
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+using System.Net;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using AgentHelloWorld.Agents;
+using Xunit;
+
+namespace AgentHelloWorld.Tests.Integration
+{
+    /// <summary>
+    /// Custom test host that overrides DI so we can inject
+    /// a deterministic FakeOrchestratorAgent.
+    /// </summary>
+    public class WebServerTestFactory : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.ConfigureServices(services =>
+            {
+                // Remove any existing OrchestratorAgent registrations
+                var descriptor = services.SingleOrDefault(d =>
+                    d.ServiceType == typeof(OrchestratorAgent));
+
+                if (descriptor != null)
+                    services.Remove(descriptor);
+
+                // Add our fake predictable orchestrator
+                services.AddSingleton<OrchestratorAgent, FakeOrchestrator>();
+            });
+        }
+    }
+
+    /// <summary>
+    /// A simple fake orchestrator so the integration tests
+    /// always return deterministic values.
+    /// </summary>
+    public class FakeOrchestrator : OrchestratorAgent
+    {
+        public FakeOrchestrator() : base(null) { }
+
+        public override Task<string> RouteMessageAsync(string message)
+        {
+            return Task.FromResult("FAKE_OK");
+        }
+    }
+
+    /// <summary>
+    /// Integration tests hitting the Minimal API endpoint
+    /// (WebServer.cs → WebAgent → OrchestratorAgent).
+    /// </summary>
+    public class WebServer_Tests : IClassFixture<WebServerTestFactory>
+    {
+        private readonly HttpClient _client;
+
+        public WebServer_Tests(WebServerTestFactory factory)
+        {
+            _client = factory.CreateClient();
+        }
+
+        [Fact]
+        public async Task ChatEndpoint_Should_Return_200()
+        {
+            // Arrange
+            var json = "\"Hello\"";
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            // Act
+            var response = await _client.PostAsync("/api/chat", content);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task ChatEndpoint_Should_Return_ResponsePayload()
+        {
+            // Arrange
+            var json = "\"Hello\"";
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            // Act
+            var response = await _client.PostAsync("/api/chat", content);
+            var body = await response.Content.ReadAsStringAsync();
+
+            // Assert
+            Assert.Contains("response", body);
+        }
+
+        [Fact]
+        public async Task ChatEndpoint_Should_Use_FakeOrchestrator()
+        {
+            // Arrange
+            var json = "\"Hello\"";
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            // Act
+            var response = await _client.PostAsync("/api/chat", content);
+            var body = await response.Content.ReadAsStringAsync();
+
+            // Assert
+            Assert.Contains("FAKE_OK", body);
+        }
+    }
+}

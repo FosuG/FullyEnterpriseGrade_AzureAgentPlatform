@@ -1,0 +1,47 @@
+using System.Threading.Tasks;
+using AgentHelloWorld.Web;
+using AgentHelloWorld.Agents;
+using Moq;
+using Xunit;
+
+namespace AgentHelloWorld.Tests.Unit
+{
+    public class WebAgent_Tests
+    {
+        [Fact]
+        public async Task HandleUserMessage_ReturnsResponseFromOrchestrator()
+        {
+            // Arrange
+            var orchestratorMock = new Mock<OrchestratorAgent>(null);
+            orchestratorMock
+                .Setup(o => o.RouteMessageAsync("hello"))
+                .ReturnsAsync("world");
+
+            var agent = new WebAgent(orchestratorMock.Object);
+
+            // Act
+            var result = await agent.HandleUserMessage("hello");
+
+            // Assert
+            Assert.Equal("world", result);
+        }
+
+        [Fact]
+        public async Task HandleUserMessage_ReturnsFallback_WhenNull()
+        {
+            // Arrange
+            var orchestratorMock = new Mock<OrchestratorAgent>(null);
+            orchestratorMock
+                .Setup(o => o.RouteMessageAsync("hello"))
+                .ReturnsAsync((string)null);
+
+            var agent = new WebAgent(orchestratorMock.Object);
+
+            // Act
+            var result = await agent.HandleUserMessage("hello");
+
+            // Assert
+            Assert.Equal("No response from agent.", result);
+        }
+    }
+}
